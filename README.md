@@ -1,6 +1,38 @@
 # Stereoscopic 3D system for Unity 2019 and above, URP, and HDRP
 ![Stereo3D](Screenshot.png)
 
+## This fork: Unity 6, URP, HDRP and quad-buffer stereo
+
+Tested in December 2026 on Unity 6000.7.1f1. The `Stereo3D` folder is unchanged from upstream. It compiles with no errors on both pipelines.
+
+| Pipeline | In the Editor (SideBySide) | Quad-buffer on a Quadro RTX 5000 (`Direct3D11` method, Windows build) |
+| --- | --- | --- |
+| URP 17.7 | Works | **Works** |
+| HDRP 17.7 | Works | **Still testing**: a build is made but not yet run on the Quadro |
+
+### Set up a Unity 6 project
+
+1. Copy the `Stereo3D` folder into the project's `Assets` folder. The `.meta` files are committed, so the asset GUIDs stay the same in every project.
+2. In Project Settings > Player > Other Settings for Windows, untick **Auto Graphics API for Windows** and keep only **Direct3D11**. Unity 6 defaults to Direct3D12. There, Stereo3D quietly switches the `Direct3D11` method to `Interlace_Horizontal`, and quad-buffer output never runs.
+3. Add the `Stereo3D` component to the main camera. `Stereo3D/Editor/Defines.cs` detects URP or HDRP by itself and sets the `URP` or `HDRP` scripting define.
+4. Set **Method** to `Direct3D11` for quad-buffer stereo. This method hands both eyes to the native plugin `Stereo3D/Plugins/x86_64/RenderingPlugin.dll`, which presents them through a DXGI stereo swap chain.
+
+### Quad-buffer needs the right hardware
+
+- A GPU and driver that offer DXGI stereo, with stereo turned on in the NVIDIA Control Panel, and a display or projector that accepts it. A Quadro RTX 5000 works. A GeForce RTX 3070 reports stereo off.
+- To check a PC without Unity, run `powershell -ExecutionPolicy Bypass -File tools/check-stereo.ps1`. It must print `STEREO ON`.
+- On a PC without quad-buffer, the `Direct3D11` method shows a black Game view in the Editor. That is expected there, not a fault.
+
+### Developing on a PC without quad-buffer
+
+Every method shares the same stereo cameras, separation and depth math. Only the final output differs. Develop with `Anaglyph_RedCyan` (red/cyan glasses) or `SideBySide`, and check the final output on the quad-buffer machine.
+
+The settings panel (Numpad `0`) saves its settings, the method included, to `Application.persistentDataPath` on each machine. It loads them at start when `loadSettingsFromFile` is on, which is the default. So set the method in the scene to `Direct3D11`, then pick and save a different method once on a development PC. Each machine keeps its own.
+
+### Notes for AI coding assistants
+
+`Stereo3D/Scripts/Stereo3D.cs` is about 21,000 lines, so search it; don't read it whole. The settings that matter are near the top: `method`, the `Method` enum (`Direct3D11` = 13), `S3DEnabled`, `swapLR`, `userIPD`, `virtualIPD`, `matchUserIPD`, `FOV` and `loadSettingsFromFile`. The pipeline-specific code is behind `#if URP`, `#if HDRP` and `#if !(URP || HDRP)`.
+
 I spent thousands of hours in virtual reality using the horizontal interleaved Stereo3D method with my Zalman polarized glasses and LG D2342P monitor, sometimes more than 12 hours per day without any problems with eyes. Stereo 3D even more healthy for the eyes as they not holding constant geometry focus on the screen plane like with mono image - in S3D eyes geometry focus dynamically changes in the full depth range dependent where you looking at from before a screen objects to infinity far behind a screen on distant objects, same as watching through a window to outdoor distant mountains or Starsky in a reality where eyes relaxing being on parallel axes. :sunglasses:
 
 I love Stereoscopic 3D and don't want to see a mono image of the 3D world anymore, but using drivers like iZ3D, Tridef, Nvidia 3D Vision, etc was always a pain.
